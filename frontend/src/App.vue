@@ -82,7 +82,7 @@
       <ul v-if="records.length > 0">
         <li v-for="record in records" :key="record.id" class="record-item">
           <div class="record-info">
-            <strong>{{ record.name }}</strong> ({{ record.id }})
+            <strong>{{ record.name }}</strong> ({{ record.studentId }})
             <span class="tag">{{ record.type }}</span>
             <a :href="record.url" target="_blank" class="project-link">{{ record.url }}</a>
             <p v-if="record.note" class="note">{{ record.note }}</p>
