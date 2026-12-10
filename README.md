@@ -27,11 +27,17 @@ chatbot/
 │   ├── llm.py               # DeepSeek 客户端封装（流式输出）
 │   ├── main.py              # 命令行版聊天入口
 │   └── chat.db              # 本地 SQLite 数据库（被 .gitignore 忽略，不提交）
-├── frontend/                # 前端（Vue 3 + Vite 空工程）
-│   ├── src/                 # main.js、App.vue、components/HelloWorld.vue
+├── frontend/                # 前端（Vue 3 + Vue Router 4 + Pinia）
+│   ├── src/
+│   │   ├── api/client.js    # fetch 封装（/api 前缀）
+│   │   ├── stores/chat.js   # Pinia 会话 / 消息 / Agent 状态
+│   │   ├── router/index.js  # 路由（聊天 / 会话列表 / 404）
+│   │   ├── views/           # ChatView / SessionsView / NotFoundView
+│   │   ├── App.vue
+│   │   └── main.js
 │   ├── public/
 │   ├── index.html
-│   ├── vite.config.js
+│   ├── vite.config.js       # /api 代理到 127.0.0.1:8000
 │   └── package.json
 ├── README.md
 └── .gitignore
@@ -69,15 +75,45 @@ python -m pytest
 | DELETE | `/sessions/{session_id}` | 清空会话（级联删除消息） |
 | POST | `/study/correct` | 英语句子纠错（模拟返回） |
 
-## 前端启动
+## 前端启动与部署
+
+### 方式一：前后端分离（开发调试）
+
+后端与前端分别启动，前端通过 Vite 代理访问后端：
 
 ```bash
+# 终端 1：后端
+cd backend
+python -m uvicorn app.main:app --reload
+
+# 终端 2：前端
 cd frontend
 npm install
 npm run dev
 ```
 
-Vite 开发服务器默认地址：http://127.0.0.1:5173/；打包命令 `npm run build`，产物输出到 `frontend/dist/`（已被忽略）。
+- 前端开发服务器：http://127.0.0.1:5173/
+- `/api` 请求由 Vite 代理到 `http://127.0.0.1:8000`（配置见 `frontend/vite.config.js`）
+
+### 方式二：合并部署（后端托管前端产物）
+
+先打包前端，再由 FastAPI 直接托管 `frontend/dist`：
+
+```bash
+# 1. 打包前端
+cd frontend
+npm install
+npm run build
+
+# 2. 启动后端（同一端口同时提供接口与页面）
+cd ../backend
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+访问 http://127.0.0.1:8000/ 即可打开页面。后端 `app/main.py` 会把 `frontend/dist` 作为静态资源挂载，
+并提供 SPA 兜底路由：非接口路径一律返回 `index.html`，前端路由（如 `/chat/xxx`）刷新不会 404。
+
+> 打包产物 `frontend/dist/` 已被 .gitignore 忽略，不会提交到仓库；部署时需在构建环境执行 `npm run build`。
 
 ## 数据库设计 (ER 图)
 
